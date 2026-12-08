@@ -44,7 +44,10 @@ jobs:
           try:
               ups = get(f"/v1/apps/{app['id']}/buildUploads?limit=10")
               for u in ups.get("data", []):
-                  print("Upload:", json.dumps(u["attributes"])[:600])
+                  a = u["attributes"]; st = a.get("state", {})
+                  print("Upload", a.get("cfBundleVersion"), st.get("state"))
+                  for e in st.get("errors", []): print("  ERROR", e.get("code"), e.get("description"))
+                  for w in st.get("warnings", []): print("  WARNING", w.get("code"), w.get("description"))
           except Exception as e:
               print("Upload list unavailable:", e)
           PY
