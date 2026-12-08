@@ -55,10 +55,17 @@ struct MuToolsView: View {
     var body: some View {
         if family == .systemLarge {
             VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(entry.date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
+                        .font(Face.digits(58)).tracking(-1.5).lineLimit(1)
+                    Spacer()
+                    Caps(entry.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()), size: 11)
+                }
+                Rule().padding(.bottom, 4)
                 ForEach(Tool.allCases) { tool in
                     Link(destination: tool.url) {
                         Text(tool.title)
-                            .font(Face.head(36))
+                            .font(Face.head(30))
                             .tracking(-0.5)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -67,7 +74,7 @@ struct MuToolsView: View {
                 }
                 Link(destination: URL(string: "mu://key")!) {
                     Text("Unlock…")
-                        .font(Face.head(36))
+                        .font(Face.head(30))
                         .foregroundStyle(Ink.mute)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 }
@@ -137,14 +144,14 @@ struct MuToolsWidget: Widget {
         StaticConfiguration(kind: "MuHome", provider: MinuteProvider()) { entry in
             MuToolsEntryView(entry: entry)
         }
-        .configurationDisplayName("Mu Tools")
-        .description("Your tools as big words. Put the large size under Mu Clock to fill the screen.")
+        .configurationDisplayName("Mu")
+        .description("The clock and your tools, as words. Use the large size as your home screen.")
         .supportedFamilies(MuToolsWidget.families)
     }
 
     static var families: [WidgetFamily] {
         var f: [WidgetFamily] = [.systemLarge, .systemMedium]
-        #if compiler(>=6.3)
+        #if compiler(>=6.4)
         if #available(iOS 27.0, *) { f.append(.systemExtraLargePortrait) }
         #endif
         return f
@@ -155,7 +162,7 @@ struct MuToolsEntryView: View {
     let entry: MinuteEntry
     @Environment(\.widgetFamily) private var family
     var body: some View {
-        #if compiler(>=6.3)
+        #if compiler(>=6.4)
         if #available(iOS 27.0, *), family == .systemExtraLargePortrait {
             MuWholeView(entry: entry)
         } else {
