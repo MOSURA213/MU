@@ -1,0 +1,5 @@
+Shared/Fonts/*.otf
+*.xcodeproj
+*.log
+.DS_Store
+build/
