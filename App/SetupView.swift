@@ -129,7 +129,7 @@ struct SetupView: View {
     private let steps = [
         "Long-press the home screen, tap the page dots and hide every page except one.",
         "Move all apps off that page. They stay in the App Library.",
-        "Add the large Mu widget so it fills the page, with Mu alone in the dock.",
+        "Add Mu Clock (medium) at the top and Mu Tools (large) under it. Together they fill the page. Keep Mu alone in the dock.",
         "Pick a plain paper-colored wallpaper.",
         "Settings › Accessibility › Display & Text Size › Color Filters › Grayscale, for the full e-ink feel.",
         "Optional: in Shortcuts, make an NFC automation for your tag that opens mu://lock, so tapping the key at night turns dumb mode on.",

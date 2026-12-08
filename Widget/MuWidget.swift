@@ -21,62 +21,95 @@ struct MinuteProvider: TimelineProvider {
     }
 }
 
-/// The home screen: clock, date and the tools list, as text.
-struct MuHomeWidgetView: View {
+/// Top of the home screen: a huge clock and the date.
+struct MuClockView: View {
     let entry: MinuteEntry
     @Environment(\.widgetFamily) private var family
 
-    private var tools: [Tool] {
-        family == .systemLarge ? Tool.allCases : [.phone, .messages, .notes, .music]
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(entry.date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
-                    .font(Face.digits(family == .systemLarge ? 64 : 40))
-                Spacer()
-                Caps(entry.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()), size: 11)
-            }
-            Spacer(minLength: 8)
-            if family == .systemLarge {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(tools) { tool in
-                        Link(destination: tool.url) {
-                            Text(tool.title).font(Face.head(26)).tracking(-0.5)
-                        }
-                    }
-                }
-            } else {
-                HStack(spacing: 14) {
-                    ForEach(tools) { tool in
-                        Link(destination: tool.url) {
-                            Text(tool.title).font(Face.head(17)).lineLimit(1).minimumScaleFactor(0.7)
-                        }
-                    }
-                }
-            }
-            Spacer(minLength: 8)
-            Rule()
+        VStack(alignment: .leading, spacing: 4) {
+            Spacer(minLength: 0)
+            Text(entry.date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
+                .font(Face.digits(family == .systemSmall ? 56 : 104))
+                .tracking(-2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             HStack {
-                Caps("無 Mu", size: 11)
+                Caps(entry.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()), size: 13)
                 Spacer()
-                Link(destination: URL(string: "mu://key")!) { Caps("Unlock…", size: 11) }
+                if family != .systemSmall { Caps("無 Mu", size: 13) }
             }
-            .padding(.top, 8)
         }
         .foregroundStyle(Ink.ink)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .containerBackground(Ink.paper, for: .widget)
+        .widgetURL(URL(string: "mu://key"))
     }
 }
 
-struct MuHomeWidget: Widget {
+/// The rest of the home screen: the tools as big words.
+struct MuToolsView: View {
+    let entry: MinuteEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        if family == .systemLarge {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Tool.allCases) { tool in
+                    Link(destination: tool.url) {
+                        Text(tool.title)
+                            .font(Face.head(36))
+                            .tracking(-0.5)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    }
+                }
+                Link(destination: URL(string: "mu://key")!) {
+                    Text("Unlock…")
+                        .font(Face.head(36))
+                        .foregroundStyle(Ink.mute)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                }
+            }
+            .foregroundStyle(Ink.ink)
+            .containerBackground(Ink.paper, for: .widget)
+        } else {
+            let tools: [Tool] = [.phone, .messages, .notes, .music]
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(tools) { tool in
+                    Link(destination: tool.url) {
+                        Text(tool.title)
+                            .font(Face.head(26))
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .foregroundStyle(Ink.ink)
+            .containerBackground(Ink.paper, for: .widget)
+        }
+    }
+}
+
+struct MuClockWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "MuClock", provider: MinuteProvider()) { entry in
+            MuClockView(entry: entry)
+        }
+        .configurationDisplayName("Mu Clock")
+        .description("A big clock for the top of your home screen.")
+        .supportedFamilies([.systemMedium, .systemSmall])
+    }
+}
+
+struct MuToolsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MuHome", provider: MinuteProvider()) { entry in
-            MuHomeWidgetView(entry: entry)
+            MuToolsView(entry: entry)
         }
-        .configurationDisplayName("Mu")
-        .description("Your tools as plain text. Use the large size as your whole home screen.")
+        .configurationDisplayName("Mu Tools")
+        .description("Your tools as big words. Put the large size under Mu Clock to fill the screen.")
         .supportedFamilies([.systemLarge, .systemMedium])
     }
 }
@@ -84,6 +117,7 @@ struct MuHomeWidget: Widget {
 @main
 struct MuWidgets: WidgetBundle {
     var body: some Widget {
-        MuHomeWidget()
+        MuClockWidget()
+        MuToolsWidget()
     }
 }
