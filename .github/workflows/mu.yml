@@ -106,6 +106,17 @@ jobs:
               except urllib.error.HTTPError as e:
                   print("Could not register", ident, e.code, e.read().decode()[:300])
           PY
+          # Check that this key can see the app listing (export fails with "Error Downloading App Information" otherwise).
+          KEYFILE="$KEYFILE" ASC_KEY_ID="$ASC_KEY_ID" ASC_ISSUER_ID="$ASC_ISSUER_ID" python3 - <<'PY' || echo "::warning::App listing check skipped"
+          import os, time, json, urllib.request, jwt
+          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+                           open(os.environ["KEYFILE"]).read(), algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          H = {"Authorization": "Bearer " + tok}
+          apps = json.load(urllib.request.urlopen(urllib.request.Request("https://api.appstoreconnect.apple.com/v1/apps?limit=200", headers=H)))["data"]
+          print("Apps this key can see:", ", ".join(f'{a["attributes"]["name"]} ({a["attributes"]["bundleId"]})' for a in apps) or "none")
+          if not any(a["attributes"]["bundleId"] == "com.mosurabeats.mu" for a in apps):
+              print("::error::This key can't see an App Store Connect app with bundle ID com.mosurabeats.mu. Create the app, or give the key access to all apps (Admin or App Manager role).")
+          PY
           BUILD_NO=$(( 1000 + ${{ github.run_number }} ))
           xcodebuild -project Mu.xcodeproj -scheme Mu -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
