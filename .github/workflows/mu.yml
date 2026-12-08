@@ -11,7 +11,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
     env:
       HAS_KEY: ${{ (secrets.ASC_PRIVATE_KEY != '' || secrets.ASC_KEY_P8 != '') && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && (secrets.APPLE_TEAM_ID != '' || secrets.TEAM_ID != '') }}
@@ -21,6 +21,8 @@ jobs:
 
       - name: Tools
         run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1 || true)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; else echo "::warning::Xcode 26 not found on this machine"; fi
           xcodebuild -version
           brew install xcodegen
 
