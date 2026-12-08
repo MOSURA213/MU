@@ -42,6 +42,7 @@ struct MuClockView: View {
         }
         .foregroundStyle(Ink.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .padding(.horizontal, 20).padding(.vertical, 16)
         .containerBackground(Ink.paper, for: .widget)
         .widgetURL(URL(string: "mu://key"))
     }
@@ -80,7 +81,8 @@ struct MuToolsView: View {
                 }
             }
             .foregroundStyle(Ink.ink)
-            .containerBackground(Ink.paper, for: .widget)
+            .padding(.horizontal, 20).padding(.vertical, 16)
+        .containerBackground(Ink.paper, for: .widget)
         } else {
             let tools: [Tool] = [.phone, .messages, .notes, .music]
             VStack(alignment: .leading, spacing: 0) {
@@ -94,7 +96,8 @@ struct MuToolsView: View {
                 }
             }
             .foregroundStyle(Ink.ink)
-            .containerBackground(Ink.paper, for: .widget)
+            .padding(.horizontal, 20).padding(.vertical, 16)
+        .containerBackground(Ink.paper, for: .widget)
         }
     }
 }
@@ -104,6 +107,7 @@ struct MuClockWidget: Widget {
         StaticConfiguration(kind: "MuClock", provider: MinuteProvider()) { entry in
             MuClockView(entry: entry)
         }
+        .contentMarginsDisabled()
         .configurationDisplayName("Mu Clock")
         .description("A big clock for the top of your home screen.")
         .supportedFamilies([.systemMedium, .systemSmall])
@@ -135,6 +139,7 @@ struct MuWholeView: View {
             .padding(.top, 10)
         }
         .foregroundStyle(Ink.ink)
+        .padding(.horizontal, 20).padding(.vertical, 16)
         .containerBackground(Ink.paper, for: .widget)
     }
 }
@@ -144,6 +149,7 @@ struct MuToolsWidget: Widget {
         StaticConfiguration(kind: "MuHome", provider: MinuteProvider()) { entry in
             MuToolsEntryView(entry: entry)
         }
+        .contentMarginsDisabled()
         .configurationDisplayName("Mu")
         .description("The clock and your tools, as words. Use the large size as your home screen.")
         .supportedFamilies(MuToolsWidget.families)
