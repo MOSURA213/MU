@@ -29,8 +29,16 @@ struct HomeView: View {
             Text(now.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
                 .font(Face.digits(96))
                 .tracking(-2)
-            Caps(now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()), size: 14)
+            Caps(dateLine(now), size: 14)
         }
+    }
+
+    private func dateLine(_ now: Date) -> String {
+        var line = now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        if let next = store.nextAlarm(after: now) {
+            line += " · Next alarm " + next.formatted(date: .omitted, time: .shortened)
+        }
+        return line
     }
 
     private var tools: some View {

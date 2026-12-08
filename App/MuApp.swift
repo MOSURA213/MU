@@ -31,6 +31,7 @@ struct RootView: View {
                     case .tool(.phone): PhoneView()
                     case .tool(.notes): NotesView()
                     case .tool(.camera): CameraView()
+                    case .tool(.alarm): AlarmView()
                     case .tool: HomeView()
                     case .key: KeyView()
                     case .setup: SetupView()

@@ -17,6 +17,7 @@ struct SetupView: View {
                     keysSection
                     blockSection
                     strictSection
+                    musicSection
                     homeSection
                 }
                 .padding(.bottom, 40)
@@ -100,6 +101,26 @@ struct SetupView: View {
                     let on = store.saved.delayMinutes == m
                     Button { store.saved.delayMinutes = m } label: {
                         Text(m == 0 ? "Off" : "\(m)m")
+                            .font(Face.bold(17))
+                            .foregroundStyle(on ? Ink.paper : Ink.ink)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(on ? Ink.ink : Color.clear)
+                    }
+                }
+            }
+            .overlay(Rectangle().stroke(Ink.ink, lineWidth: 1.5))
+        }
+    }
+
+    // MARK: Music
+
+    private var musicSection: some View {
+        Block(title: "Music opens") {
+            HStack(spacing: 0) {
+                ForEach([("spotify", "Spotify"), ("apple", "Apple Music")], id: \.0) { id, name in
+                    let on = store.saved.musicApp == id
+                    Button { store.saved.musicApp = id } label: {
+                        Text(name)
                             .font(Face.bold(17))
                             .foregroundStyle(on ? Ink.paper : Ink.ink)
                             .frame(maxWidth: .infinity, minHeight: 48)

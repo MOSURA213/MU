@@ -1,11 +1,13 @@
 import SwiftUI
 import ContactsUI
+import MessageUI
 
 /// Favorite people with call and text buttons, plus a dial pad.
 struct PhoneView: View {
     @EnvironmentObject var store: MuStore
     @State private var picking = false
     @State private var dialing = false
+    @State private var texting: Favorite?
 
     var body: some View {
         Screen(title: "Phone", trailing: "Favorites") {
@@ -45,6 +47,10 @@ struct PhoneView: View {
             .frame(width: 0, height: 0)
         )
         .sheet(isPresented: $dialing) { DialPad() }
+        .sheet(item: $texting) { person in
+            MessageComposer(recipient: digits(person.number)) { texting = nil }
+                .ignoresSafeArea()
+        }
     }
 
     private func row(_ person: Favorite) -> some View {
@@ -54,7 +60,7 @@ struct PhoneView: View {
                 Text(person.name).font(Face.bold(28)).tracking(-0.5).lineLimit(1)
                 Spacer()
                 RoundIcon(system: "phone", label: "Call \(person.name)") { call(person.number) }
-                RoundIcon(system: "message", label: "Text \(person.name)") { text(person.number) }
+                RoundIcon(system: "message", label: "Text \(person.name)") { text(person) }
             }
             .padding(.vertical, 14)
             .contextMenu {
@@ -66,7 +72,9 @@ struct PhoneView: View {
     }
 
     private func call(_ number: String) { store.openExternal("tel:" + digits(number)) }
-    private func text(_ number: String) { store.openExternal("sms:" + digits(number)) }
+    private func text(_ person: Favorite) {
+        if MFMessageComposeViewController.canSendText() { texting = person } else { store.openExternal("sms:" + digits(person.number)) }
+    }
     private func digits(_ number: String) -> String { number.filter { "+0123456789".contains($0) } }
 }
 
@@ -173,6 +181,31 @@ struct ContactPicker: UIViewControllerRepresentable {
         func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
             presenting = false
             parent.isPresented = false
+        }
+    }
+}
+
+/// Apple's message sheet, inside Mu: write and send an iMessage or text without leaving.
+struct MessageComposer: UIViewControllerRepresentable {
+    let recipient: String
+    let onDone: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onDone: onDone) }
+
+    func makeUIViewController(context: Context) -> MFMessageComposeViewController {
+        let c = MFMessageComposeViewController()
+        c.recipients = [recipient]
+        c.messageComposeDelegate = context.coordinator
+        return c
+    }
+
+    func updateUIViewController(_ controller: MFMessageComposeViewController, context: Context) {}
+
+    final class Coordinator: NSObject, MFMessageComposeViewControllerDelegate {
+        let onDone: () -> Void
+        init(onDone: @escaping () -> Void) { self.onDone = onDone }
+        func messageComposeViewController(_ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult) {
+            onDone()
         }
     }
 }

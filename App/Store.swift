@@ -43,6 +43,42 @@ struct Note: Codable, Identifiable, Hashable {
     }
 }
 
+struct MuAlarm: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var hour: Int
+    var minute: Int
+    /// Weekdays it repeats on, 1 = Sunday … 7 = Saturday. Empty = once.
+    var days: [Int] = []
+    var enabled = true
+
+    var timeText: String {
+        let h = hour % 12 == 0 ? 12 : hour % 12
+        return String(format: "%d:%02d", h, minute) + (hour < 12 ? " AM" : " PM")
+    }
+    var daysText: String {
+        if days.isEmpty { return "Once" }
+        if days.count == 7 { return "Every day" }
+        if Set(days) == [2, 3, 4, 5, 6] { return "Weekdays" }
+        if Set(days) == [1, 7] { return "Weekends" }
+        let names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        return days.sorted().map { names[$0 - 1] }.joined(separator: " ")
+    }
+    /// The next time this alarm rings after `now`.
+    func next(after now: Date) -> Date? {
+        guard enabled else { return nil }
+        let cal = Calendar.current
+        var best: Date?
+        for offset in 0..<8 {
+            guard let day = cal.date(byAdding: .day, value: offset, to: now),
+                  let at = cal.date(bySettingHour: hour, minute: minute, second: 0, of: day), at > now else { continue }
+            if days.isEmpty || days.contains(cal.component(.weekday, from: at)) {
+                if best == nil || at < best! { best = at }
+            }
+        }
+        return best
+    }
+}
+
 enum Route: Hashable {
     case tool(Tool)
     case key
@@ -70,6 +106,25 @@ final class MuStore: ObservableObject {
         var delayMinutes = 10
         var unlockAt: Date?
         var blocked = FamilyActivitySelection()
+        var musicApp = "spotify"
+        var alarms: [MuAlarm] = []
+
+        init() {}
+
+        /// Reads older saves too: anything missing keeps its default.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            dumbMode = try c.decodeIfPresent(Bool.self, forKey: .dumbMode) ?? false
+            since = try c.decodeIfPresent(Date.self, forKey: .since)
+            keys = try c.decodeIfPresent([MuKey].self, forKey: .keys) ?? []
+            favorites = try c.decodeIfPresent([Favorite].self, forKey: .favorites) ?? []
+            notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
+            delayMinutes = try c.decodeIfPresent(Int.self, forKey: .delayMinutes) ?? 10
+            unlockAt = try c.decodeIfPresent(Date.self, forKey: .unlockAt)
+            blocked = (try? c.decodeIfPresent(FamilyActivitySelection.self, forKey: .blocked)) ?? FamilyActivitySelection()
+            musicApp = try c.decodeIfPresent(String.self, forKey: .musicApp) ?? "spotify"
+            alarms = try c.decodeIfPresent([MuAlarm].self, forKey: .alarms) ?? []
+        }
     }
 
     @Published var saved: Saved { didSet { persist() } }
@@ -175,15 +230,22 @@ final class MuStore: ObservableObject {
     func open(_ tool: Tool) {
         switch tool {
         case .messages: openExternal("sms:")
-        case .music: openExternal("music://")
+        case .music:
+            if saved.musicApp == "apple" { openExternal("music://") } else { openExternal("spotify:", fallback: "music://") }
         case .directions: openExternal("maps://")
-        case .alarm: openExternal("clock-alarm://")
-        case .phone, .notes, .camera: path = [.tool(tool)]
+        case .phone, .notes, .camera, .alarm: path = [.tool(tool)]
         }
     }
 
-    func openExternal(_ string: String) {
+    func openExternal(_ string: String, fallback: String? = nil) {
         guard let url = URL(string: string) else { return }
-        UIApplication.shared.open(url)
+        UIApplication.shared.open(url) { [weak self] ok in
+            if !ok, let fallback { self?.openExternal(fallback) }
+        }
+    }
+
+    /// The soonest upcoming alarm, for the home screen.
+    func nextAlarm(after now: Date) -> Date? {
+        saved.alarms.compactMap { $0.next(after: now) }.min()
     }
 }

@@ -40,6 +40,8 @@ targets:
         NSCameraUsageDescription: Mu uses the camera to scan your QR key and to take photos.
         NSPhotoLibraryAddUsageDescription: Mu saves the photos you take to your library.
         NFCReaderUsageDescription: Mu reads your NFC key to switch dumb mode off.
+        NSAlarmKitUsageDescription: Mu sets the alarms you make in its Alarm tool.
+        LSApplicationQueriesSchemes: [spotify]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mosurabeats.mu
