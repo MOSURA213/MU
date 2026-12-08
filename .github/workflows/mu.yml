@@ -11,7 +11,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       HAS_KEY: ${{ (secrets.ASC_PRIVATE_KEY != '' || secrets.ASC_KEY_P8 != '') && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && (secrets.APPLE_TEAM_ID != '' || secrets.TEAM_ID != '') }}
