@@ -144,7 +144,7 @@ struct MuToolsWidget: Widget {
 
     static var families: [WidgetFamily] {
         var f: [WidgetFamily] = [.systemLarge, .systemMedium]
-        #if compiler(>=6.4)
+        #if compiler(>=6.3)
         if #available(iOS 27.0, *) { f.append(.systemExtraLargePortrait) }
         #endif
         return f
@@ -155,7 +155,7 @@ struct MuToolsEntryView: View {
     let entry: MinuteEntry
     @Environment(\.widgetFamily) private var family
     var body: some View {
-        #if compiler(>=6.4)
+        #if compiler(>=6.3)
         if #available(iOS 27.0, *), family == .systemExtraLargePortrait {
             MuWholeView(entry: entry)
         } else {
