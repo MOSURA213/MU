@@ -62,6 +62,23 @@ jobs:
           if [ "${{ vars.MU_BLOCKING }}" = "true" ]; then python3 scripts/enable_blocking.py; else echo "App blocking left out (set the repository variable MU_BLOCKING to true once Apple approves Family Controls)"; fi
           xcodegen generate
 
+      - name: Temporary signing keychain (Quinn's Mac only)
+        if: runner.environment == 'self-hosted' && env.HAS_KEY == 'true' && env.WANT_UPLOAD == 'true'
+        run: |
+          # Build signing happens in a throwaway keychain, so the personal login keychain is never touched or prompted.
+          KC="$RUNNER_TEMP/mu-build.keychain-db"; PW=$(uuidgen)
+          security list-keychains -d user | xargs > "$RUNNER_TEMP/orig-keychains.txt"
+          security default-keychain -d user | xargs > "$RUNNER_TEMP/orig-default.txt"
+          security delete-keychain "$KC" 2>/dev/null || true
+          security create-keychain -p "$PW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$PW" "$KC"
+          security list-keychains -d user -s "$KC"
+          security default-keychain -d user -s "$KC"
+          echo "MU_KC=$KC" >> "$GITHUB_ENV"
+          echo "MU_KC_PW=$PW" >> "$GITHUB_ENV"
+          echo "Signing keychain ready"
+
       - name: Archive and upload to TestFlight
         if: env.HAS_KEY == 'true' && env.WANT_UPLOAD == 'true'
         env:
@@ -136,6 +153,16 @@ jobs:
             -archivePath "$RUNNER_TEMP/Mu.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NO" \
             "${AUTH[@]}" archive 2>&1 | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          if [ -n "$MU_KC" ] && grep -q "User interaction is not allowed" archive.log; then
+            security unlock-keychain -p "$MU_KC_PW" "$MU_KC"
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$MU_KC_PW" "$MU_KC" >/dev/null 2>&1 || true
+            echo "Gave codesign access to the new signing key; archiving again"
+            xcodebuild -project Mu.xcodeproj -scheme Mu -configuration Release \
+              -sdk iphoneos -destination 'generic/platform=iOS' \
+              -archivePath "$RUNNER_TEMP/Mu.xcarchive" \
+              DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NO" \
+              "${AUTH[@]}" archive 2>&1 | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          fi
           if grep -q "Build input file cannot be found" archive.log; then
             echo "Provisioning profile was still being written; archiving again"
             xcodebuild -project Mu.xcodeproj -scheme Mu -configuration Release \
@@ -163,6 +190,16 @@ jobs:
           grep -q -E "EXPORT SUCCEEDED|Upload succeeded" export.log
           echo "Uploaded build $BUILD_NO to App Store Connect"
           rm -f "$KEYFILE"
+
+      - name: Restore keychains (Quinn's Mac only)
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          if [ -f "$RUNNER_TEMP/orig-keychains.txt" ]; then
+            security list-keychains -d user -s $(cat "$RUNNER_TEMP/orig-keychains.txt")
+            security default-keychain -d user -s "$(cat "$RUNNER_TEMP/orig-default.txt")"
+          fi
+          if [ -n "$MU_KC" ]; then security delete-keychain "$MU_KC" 2>/dev/null || true; fi
+          echo "Keychains restored"
 
       - name: Keep logs
         if: always()
